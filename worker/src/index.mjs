@@ -175,7 +175,36 @@ export function validateExternal(payload, group) {
   });
   const published_at = cleanDate(payload.published_at);
   if (!published_at) throw Error("Missing publication timestamp");
-  return {version:1,group,title:payload.title,published_at,items};
+  const result = {version:1,group,title:payload.title,published_at,items};
+  // Optional, backward-compatible section; old publishers remain valid.
+  if (payload.downloaders !== undefined) {
+    if (group !== "pvr" || !Array.isArray(payload.downloaders) || payload.downloaders.length > 20)
+      throw Error("Invalid downloaders");
+    const ids = new Set();
+    function event(value, states, field) {
+      if (value == null) return null;
+      if (typeof value !== "object" || !states.includes(value.status) ||
+          typeof value.title !== "string" || !value.title.trim() || value.title.length > 200 ||
+          /[\u0000-\u001f\u007f]/.test(value.title) ||
+          (value.reason != null && !["download_failed","http_403","http_404","http_429",
+            "timeout","verification_failed","interrupted","activity_unknown"].includes(value.reason)))
+        throw Error("Invalid download event");
+      const at = cleanDate(value[field]);
+      if (!at) throw Error("Missing download timestamp");
+      return {status:value.status,title:value.title,[field]:at,reason:value.reason ?? null};
+    }
+    result.downloaders = payload.downloaders.map(d => {
+      if (!d || !["bbc","youtube","rugbypass","rugby24","transfernow"].includes(d.id) ||
+          ids.has(d.id) || typeof d.name !== "string" || !d.name.trim() || d.name.length > 100)
+        throw Error("Invalid downloader");
+      ids.add(d.id);
+      return {id:d.id,name:d.name,
+        current:event(d.current,["running","interrupted","unknown"],"started_at"),
+        last_success:event(d.last_success,["succeeded"],"finished_at"),
+        last_failure:event(d.last_failure,["failed"],"finished_at")};
+    });
+  }
+  return result;
 }
 async function externalPost(req, env, group) {
   if (!externalGroups(env).includes(group)) return response({error:"Unknown group"},404);

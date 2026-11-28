@@ -110,6 +110,49 @@ function matches(workflow) {
   if (["success","never"].includes(state.filter) && state.filter !== kind) return false;
   return true;
 }
+function localEventTime(value) {
+  return value ? new Date(value).toLocaleString(undefined, {
+    year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",
+    second:"2-digit",timeZoneName:"short"
+  }) : "—";
+}
+function renderDownloaders(container, group, stale) {
+  const panel = el("section","repo external-group");
+  const heading = el("div","external-heading");
+  append(heading,el("strong","","PVR — Downloaders"),
+    el("span",stale?"stale":"muted",(stale?"Stale · ":"Updated ")+relativeTime(group.published_at)));
+  panel.appendChild(heading);
+  if (!Array.isArray(group.downloaders)) {
+    panel.appendChild(el("p","external-notice","Downloader status not yet published."));
+  }
+  function describe(label,event,field) {
+    const cell = el("div","external-meta",label + ": " + (event?.title || "—"));
+    if (event) {
+      append(cell,el("div","",localEventTime(event[field])));
+      if (event.reason) append(cell,el("div","",event.reason.replaceAll("_"," ")));
+    }
+    return cell;
+  }
+  for (const d of group.downloaders || []) {
+    const current = d.current;
+    const last = [d.last_success,d.last_failure].filter(Boolean)
+      .sort((a,b)=>Date.parse(b.finished_at)-Date.parse(a.finished_at))[0];
+    const state = current ? {running:"Downloading",interrupted:"Interrupted",unknown:"Activity unknown"}[current.status] :
+      last ? (last.status === "succeeded" ? "Success · Idle" : "Failed · Idle") : "No downloads";
+    const kind = stale || (current && current.status !== "running") ? "warning" :
+      last ? (last.status === "succeeded" ? "success" : "failure") : "neutral";
+    const row = el("div","workflow external-row " + kind);
+    const status = el("div","badge",(stale?"Last known: ":"")+state);
+    if (current?.status === "running" && !stale)
+      append(status,el("div","external-meta","Started "+relativeTime(current.started_at)));
+    append(row,el("div","workflow-name",d.name),status,
+      describe(current?.status === "interrupted" ? "Interrupted (started)" : "Current (started)",current,"started_at"),
+      describe("Last success",d.last_success,"finished_at"),
+      describe("Last failure",d.last_failure,"finished_at"));
+    panel.appendChild(row);
+  }
+  container.appendChild(panel);
+}
 function renderExternal() {
   const container = byId("external-status");
   container.replaceChildren();
@@ -125,7 +168,9 @@ function renderExternal() {
     append(heading,el("strong","",group.title || group.group));
     if (group.unavailable) {
       append(heading,el("span","stale",group.unavailable));
-      panel.appendChild(heading); container.appendChild(panel); continue;
+      panel.appendChild(heading); container.appendChild(panel);
+      if (group.group === "pvr") renderDownloaders(container,group,true);
+      continue;
     }
     const age = Date.now() - Date.parse(group.published_at);
     const stale = !Number.isFinite(age) || age > 90*60000 || age < -300000 ||
@@ -152,6 +197,7 @@ function renderExternal() {
       panel.appendChild(row);
     }
     container.appendChild(panel);
+    if (group.group === "pvr") renderDownloaders(container,group,stale);
   }
 }
 function render() {

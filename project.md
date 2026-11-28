@@ -110,3 +110,11 @@ groups separately from workflow statistics, with last attempt, success,
 failure count, retry deadline and stale heartbeat detection (90 minutes).
 Missing external data or KV read failure must not hide GitHub workflow status.
 Worker deployment and secret configuration remain manual; see worker/README.md.
+
+PVR snapshots optionally include five downloader rows in the same KV key.
+The Worker validates and projects current activity and latest successful/failed
+events independently, with canonical public event titles, UTC timestamps and
+fixed safe failure codes only. The browser displays exact event date/time in
+its own timezone (including zone abbreviation) and marks stale activity as
+last known. Older snapshots without downloader data remain supported.
+Worker redeployment is manual; Pages deploys from the normal workflow.

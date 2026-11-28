@@ -53,3 +53,24 @@ test("external status merges without changing GitHub baseline or listing extra k
     assert.deepEqual(degraded.repositories,[]);
   } finally {globalThis.fetch=oldFetch;}
 });
+
+test("PVR downloader events preserve dates and strip private job fields",async()=> {
+  const p=payload(), e=env();
+  p.downloaders=[{id:"bbc",name:"BBC",current:{status:"running",title:"Team A vs Team B",
+    started_at:"2026-11-28T18:20:00Z",destination:"/private/path"},
+    last_success:{status:"succeeded",title:"Earlier match",finished_at:"2026-11-27T19:00:00Z"},
+    last_failure:{status:"failed",title:"Other match",finished_at:"2026-11-28T17:00:00Z",
+      reason:"http_403",error:"private token"}}];
+  assert.equal((await worker.fetch(post(p),e)).status,202);
+  const d=JSON.parse(e.data.get("status:pvr")).downloaders[0];
+  assert.equal(d.current.started_at,"2026-11-28T18:20:00.000Z");
+  assert.equal(d.last_failure.reason,"http_403");
+  assert.equal(d.current.destination,undefined);
+  assert.equal(d.last_failure.error,undefined);
+  assert.equal(validateExternal(payload(),"pvr").downloaders,undefined);
+  p.downloaders[0].last_failure.reason="raw secret";
+  assert.throws(()=>validateExternal(p,"pvr"));
+  p.downloaders[0].last_failure.reason="download_failed";
+  p.downloaders[0].current.started_at="yesterday";
+  assert.throws(()=>validateExternal(p,"pvr"));
+});
