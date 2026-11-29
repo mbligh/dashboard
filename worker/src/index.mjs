@@ -187,7 +187,10 @@ export function validateExternal(payload, group) {
           typeof value.title !== "string" || !value.title.trim() || value.title.length > 200 ||
           /[\u0000-\u001f\u007f]/.test(value.title) ||
           (value.reason != null && !["download_failed","http_403","http_404","http_429",
-            "timeout","verification_failed","interrupted","activity_unknown"].includes(value.reason)))
+            "timeout","verification_failed","interrupted","activity_unknown",
+            "no_space_left_on_device","permission_denied","conversion_failed","extractor_failed",
+            "network_error","write_failed","recording_unavailable","authentication_failed",
+            "download_tool_failed"].includes(value.reason)))
         throw Error("Invalid download event");
       const at = cleanDate(value[field]);
       if (!at) throw Error("Missing download timestamp");

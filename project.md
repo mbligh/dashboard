@@ -118,3 +118,5 @@ fixed safe failure codes only. The browser displays exact event date/time in
 its own timezone (including zone abbreviation) and marks stale activity as
 last known. Older snapshots without downloader data remain supported.
 Worker redeployment is manual; Pages deploys from the normal workflow.
+
+- PVR downloader failures accept additional allowlisted diagnostic codes (disk full, conversion, extraction, network, write, permissions, unavailable recording, authentication and tool failure). The browser renders the code as a short human-readable line; raw provider output remains excluded. Deploy the Worker before enabling the extended publisher.
