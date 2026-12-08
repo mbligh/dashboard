@@ -120,3 +120,5 @@ last known. Older snapshots without downloader data remain supported.
 Worker redeployment is manual; Pages deploys from the normal workflow.
 
 - PVR downloader failures accept additional allowlisted diagnostic codes (disk full, conversion, extraction, network, write, permissions, unavailable recording, authentication and tool failure). The browser renders the code as a short human-readable line; raw provider output remains excluded. Deploy the Worker before enabling the extended publisher.
+
+- PVR calendar importers are shown separately above indexers. Optional `calendars` rows in the same signed snapshot carry live fetch attempt, success, failure and last successful fixture/session count. The Worker validates and projects them; old snapshots remain compatible. Redeploy Worker manually before expecting calendar data.

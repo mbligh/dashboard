@@ -176,6 +176,25 @@ export function validateExternal(payload, group) {
   const published_at = cleanDate(payload.published_at);
   if (!published_at) throw Error("Missing publication timestamp");
   const result = {version:1,group,title:payload.title,published_at,items};
+  // Calendar fetch health, independent of recording indexers.
+  if (payload.calendars !== undefined) {
+    if (group !== "pvr" || !Array.isArray(payload.calendars) || payload.calendars.length > 20)
+      throw Error("Invalid calendars");
+    const ids = new Set();
+    result.calendars = payload.calendars.map(c => {
+      if (!c || typeof c.id !== "string" || !idPattern.test(c.id) || ids.has(c.id) ||
+          typeof c.name !== "string" || !c.name.trim() || c.name.length > 100 ||
+          !["success","failure","unknown","running"].includes(c.status) ||
+          !Number.isSafeInteger(c.failures) || c.failures < 0 ||
+          (c.fixtures != null && (!Number.isSafeInteger(c.fixtures) || c.fixtures < 0)) ||
+          (c.reason != null && !["calendar_fetch_failed","activity_unknown"].includes(c.reason)))
+        throw Error("Invalid calendar");
+      ids.add(c.id);
+      return {id:c.id,name:c.name,status:c.status,failures:c.failures,
+        last_attempt:cleanDate(c.last_attempt),last_success:cleanDate(c.last_success),
+        last_failure:cleanDate(c.last_failure),fixtures:c.fixtures ?? null,reason:c.reason ?? null};
+    });
+  }
   // Optional, backward-compatible section; old publishers remain valid.
   if (payload.downloaders !== undefined) {
     if (group !== "pvr" || !Array.isArray(payload.downloaders) || payload.downloaders.length > 20)

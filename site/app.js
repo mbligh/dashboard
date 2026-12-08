@@ -153,6 +153,33 @@ function renderDownloaders(container, group, stale) {
   }
   container.appendChild(panel);
 }
+function renderCalendars(container, group, stale) {
+  const panel = el("section","repo external-group");
+  const heading = el("div","external-heading");
+  append(heading,el("strong","","PVR — Calendar Importers"),
+    el("span",stale?"stale":"muted",(stale?"Stale · ":"Updated ")+relativeTime(group.published_at)));
+  panel.appendChild(heading);
+  if (!Array.isArray(group.calendars))
+    panel.appendChild(el("p","external-notice","Calendar status not yet published."));
+  for (const c of group.calendars || []) {
+    const kind = stale ? "warning" : ["success","failure"].includes(c.status) ? c.status : "neutral";
+    const row = el("div","workflow external-row " + kind);
+    const status = c.status === "failure" ? "Failed ×" + c.failures :
+      {success:"Success",running:"Fetching",unknown:"Unknown"}[c.status] || "Unknown";
+    const badge = el("div","badge",(stale?"Last known: ":"")+status);
+    if (c.reason) append(badge,el("div","external-meta",c.reason.replaceAll("_"," ")));
+    if (c.fixtures != null) append(badge,el("div","external-meta",c.fixtures+" fixtures / sessions (last success)"));
+    function time(label,value) {
+      const cell=el("div","external-meta",label+": "+relativeTime(value));
+      if (value) append(cell,el("div","",localEventTime(value)));
+      return cell;
+    }
+    append(row,el("div","workflow-name",c.name),badge,time("Attempt",c.last_attempt),
+      time("Success",c.last_success),time("Failure",c.last_failure));
+    panel.appendChild(row);
+  }
+  container.appendChild(panel);
+}
 function renderExternal() {
   const container = byId("external-status");
   container.replaceChildren();
@@ -168,6 +195,7 @@ function renderExternal() {
     append(heading,el("strong","",group.title || group.group));
     if (group.unavailable) {
       append(heading,el("span","stale",group.unavailable));
+      if (group.group === "pvr") renderCalendars(container,group,true);
       panel.appendChild(heading); container.appendChild(panel);
       if (group.group === "pvr") renderDownloaders(container,group,true);
       continue;
@@ -175,6 +203,7 @@ function renderExternal() {
     const age = Date.now() - Date.parse(group.published_at);
     const stale = !Number.isFinite(age) || age > 90*60000 || age < -300000 ||
       !!lastError || !!fallbackNotice;
+    if (group.group === "pvr") renderCalendars(container,group,stale);
     append(heading,el("span",stale?"stale":"muted",
       (stale?"Stale · ":"Updated ") + relativeTime(group.published_at)));
     panel.appendChild(heading);
