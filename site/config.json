@@ -1,3 +1,7 @@
 {
-  "status_url": "https://mbligh-actions-status.mbligh.workers.dev/status.json"
+  "status_url": "https://mbligh-actions-status.mbligh.workers.dev/status.json",
+  "excluded_repositories": [
+    "trail.old",
+    "trail2"
+  ]
 }

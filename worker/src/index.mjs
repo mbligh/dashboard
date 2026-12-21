@@ -44,11 +44,13 @@ export function eventFromPayload(p) {
 }
 export function mergeSnapshot(base, events) {
   const out = structuredClone(base);
+  const excluded = new Set((base.excluded_repositories || []).map(name => name.toLowerCase()));
+  out.repositories = out.repositories.filter(repo => !excluded.has(repo.name.toLowerCase()));
   const repositories = new Map(out.repositories.map(r => [r.name, r]));
   const touched = new Map();
   const labels = new Map();
   for (const e of events) {
-    if (!e || !e.repo || !e.run || !Number.isSafeInteger(e.workflow_id)) continue;
+    if (!e || !e.repo || !e.run || excluded.has(e.repo.toLowerCase()) || !Number.isSafeInteger(e.workflow_id)) continue;
     let repo = repositories.get(e.repo);
     if (!repo) {
       repo = {name:e.repo,url:e.repo_url,archived:false,workflows:[]};

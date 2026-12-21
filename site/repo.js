@@ -7,6 +7,7 @@ const byId = id => document.getElementById(id);
 const repoName = new URLSearchParams(location.search).get("repo");
 const safeRepo = typeof repoName === "string" && /^[A-Za-z0-9_.-]+$/.test(repoName);
 let statusUrl = LOCAL_STATUS;
+let excludedRepositories = [];
 let shownRepo = null;
 let shownSnapshot = null;
 let shownFallback = false;
@@ -331,6 +332,8 @@ async function load(url) {
   if (!res.ok) throw Error("HTTP "+res.status);
   const data=await res.json();
   if (!Array.isArray(data.repositories)) throw Error("Invalid workflow status data");
+  const excluded = new Set([...excludedRepositories, ...(data.excluded_repositories || [])].map(name => name.toLowerCase()));
+  data.repositories = data.repositories.filter(repo => !excluded.has(repo.name.toLowerCase()));
   return data;
 }
 async function refresh() {
@@ -375,6 +378,7 @@ async function initialize() {
     const res=await fetch(WORKER_CONFIG,{cache:"no-store"});
     if (res.ok) {
       const config=await res.json();
+      excludedRepositories = config.excluded_repositories || [];
       if (typeof config.status_url==="string") {
         const url=new URL(config.status_url);
         if (url.protocol==="https:" && url.pathname==="/status.json" &&

@@ -18,6 +18,10 @@ class FakeAPI:
                  "html_url": "https://github.com/mbligh/dashboard"},
                 {"name": "private", "owner": {"login": "mbligh"}, "private": True,
                  "html_url": "https://github.com/mbligh/private"},
+                {"name": "trail.old", "owner": {"login": "mbligh"}, "private": False,
+                 "html_url": "https://github.com/mbligh/trail.old"},
+                {"name": "Trail2", "owner": {"login": "mbligh"}, "private": False,
+                 "html_url": "https://github.com/mbligh/trail2"},
                 {"name": "demo", "owner": {"login": "mbligh"}, "private": False,
                  "html_url": "https://github.com/mbligh/demo"},
             ]
@@ -69,6 +73,7 @@ class CollectTest(unittest.TestCase):
         self.assertEqual(workflows[2]["active_runs"], [])
         self.assertEqual(workflows[2]["state"], "disabled_manually")
         self.assertEqual(len(api.calls), 5)
+        self.assertEqual(data["excluded_repositories"], ["dashboard", "trail.old", "trail2"])
 
     def test_workflow_page_url(self):
         link = mod["workflow_page_url"]

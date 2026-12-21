@@ -94,11 +94,14 @@ def workflow_page_url(repo_url, workflow):
 
 
 def collect(api, owner, exclude_repo="dashboard"):
+    config = json.loads((Path(__file__).resolve().parents[1] / "site" / "config.json").read_text(encoding="utf-8"))
+    excluded = {name.lower() for name in config.get("excluded_repositories", [])}
+    excluded.add(exclude_repo.lower())
     # This endpoint lists PUBLIC repositories even with a token. It cannot
     # accidentally publish private repositories visible to a credential.
     repositories = list(pages(api, "/users/%s/repos" % owner, None))
     repositories = [r for r in repositories if r["owner"]["login"].lower() == owner.lower()
-                    and not r.get("private") and r["name"].lower() != exclude_repo.lower()]
+                    and not r.get("private") and r["name"].lower() not in excluded]
     repositories.sort(key=lambda r: r["name"].casefold())
     result = []
     for repo in repositories:
@@ -171,6 +174,7 @@ def collect(api, owner, exclude_repo="dashboard"):
         "owner": owner,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "repositories": result,
+        "excluded_repositories": sorted(excluded),
     }
 
 

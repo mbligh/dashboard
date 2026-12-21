@@ -134,3 +134,12 @@ test("old webhook names cannot overwrite newer baseline workflow name",() => {
   const wf=mergeSnapshot(current,[old]).repositories[0].workflows[0];
   assert.equal(wf.name,"Current name");
 });
+
+test("excluded repositories cannot reappear through live events", () => {
+  const base = structuredClone(baseline);
+  base.excluded_repositories = ["trail.old", "trail2"];
+  base.repositories.push({name:"trail.old",url:"https://github.com/mbligh/trail.old",workflows:[]});
+  const r = run(60,"completed","success");
+  const result = mergeSnapshot(base,[event(r,8,"Build","Trail.old"),event(r,9,"Build","trail2"),event(r,10,"Build","trail")]);
+  assert.deepEqual(result.repositories.map(repo => repo.name), ["demo","trail"]);
+});

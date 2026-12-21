@@ -122,3 +122,7 @@ Worker redeployment is manual; Pages deploys from the normal workflow.
 - PVR downloader failures accept additional allowlisted diagnostic codes (disk full, conversion, extraction, network, write, permissions, unavailable recording, authentication and tool failure). The browser renders the code as a short human-readable line; raw provider output remains excluded. Deploy the Worker before enabling the extended publisher.
 
 - PVR calendar importers are shown separately above indexers. Optional `calendars` rows in the same signed snapshot carry live fetch attempt, success, failure and last successful fixture/session count. The Worker validates and projects them; old snapshots remain compatible. Redeploy Worker manually before expecting calendar data.
+
+## Dashboard repository exclusions (2026-12-21)
+
+The public repository collector reads `excluded_repositories` from `site/config.json` and includes the exclusion list in its snapshot. Both dashboard views apply the same exclusions to baseline and live Worker responses; the Worker merge respects the baseline list when deployed. Exclude `trail.old` (retired original app) and `trail2` (stale former name of the active `trail` repository). Keep `trail` and all other public repositories discoverable. No repositories or workflow histories are deleted.

@@ -5,6 +5,7 @@ let snapshot = null;
 let lastError = null;
 let fallbackNotice = null;
 let statusUrl = "./status.json";
+let excludedRepositories = [];
 const state = { query: "", filter: "all", showEmpty: false };
 
 function el(tag, cls, value) {
@@ -342,6 +343,8 @@ async function loadStatus(url) {
   if (!response.ok) throw new Error("HTTP " + response.status + " loading " + url);
   const data = await response.json();
   if (!Array.isArray(data.repositories) || !data.generated_at) throw new Error("Invalid snapshot from " + url);
+  const excluded = new Set([...excludedRepositories, ...(data.excluded_repositories || [])].map(name => name.toLowerCase()));
+  data.repositories = data.repositories.filter(repo => !excluded.has(repo.name.toLowerCase()));
   return data;
 }
 async function refresh() {
@@ -381,6 +384,7 @@ async function initializeStatusSource() {
     const response = await fetch("./config.json", {cache:"no-store"});
     if (response.ok) {
       const config = await response.json();
+      excludedRepositories = config.excluded_repositories || [];
       if (typeof config.status_url === "string") {
         const target = new URL(config.status_url);
         if (target.protocol === "https:" && target.pathname === "/status.json" &&
